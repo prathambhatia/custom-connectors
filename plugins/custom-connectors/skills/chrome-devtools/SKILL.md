@@ -12,19 +12,57 @@ definitions into every session, a small bridge (`supergateway`) keeps one copy r
 `http://127.0.0.1:4330/mcp`, and Claude calls it with `curl`. **No token or account needed**; it
 all runs on this Mac. Needs Node.js (`node --version`; else `brew install node`).
 
-## Setup
+## First run: setup (do this automatically)
+
+There are two modes. Pick the one that fits what the user asked:
+
+### Mode A: read the user's own Chrome (default for "read my tab", "check my GA4", dashboard reads)
+
+Use this when the user wants Claude to see tabs they already have open (GA4, Mixpanel, Shopify admin,
+any logged-in dashboard). It connects to their everyday Chrome, so it sees all their sessions and logins.
+
+1. Check if a bridge is already running and can list pages from the user's Chrome:
+   ```bash
+   CDT_FLAGS=--autoConnect cdt list_pages 2>/dev/null
+   ```
+2. If the bridge is not running, or `list_pages` returns an error about no browser or no pages, walk
+   the user through enabling remote debugging. Say exactly this:
+
+   > I need to connect to your Chrome to do this. One-time setup (takes 30 seconds):
+   >
+   > 1. In your Chrome address bar, go to `chrome://inspect/#remote-debugging`
+   > 2. Turn on the **"Enable remote debugging"** toggle
+   > 3. Chrome will ask **"Allow remote debugging?"** — click **Allow**
+   >
+   > Say **done** when you have finished.
+
+3. Once they say done, start the bridge with `--autoConnect` and verify:
+   ```bash
+   CDT_FLAGS=--autoConnect cdt_start force
+   CDT_FLAGS=--autoConnect cdt list_pages
+   ```
+4. If `list_pages` returns tabs, report how many tabs you can see and continue with the task.
+   If it still fails, ask them to check that the toggle is on and try again.
+
+**After the first setup, remote debugging stays on** across Chrome restarts. The user does not need
+to do this again unless they turn the toggle off.
+
+### Mode B: separate Chrome window (default for "open this URL", new browsing, automation)
+
+Use this when the user wants Claude to open a new page, fill a form, run a Lighthouse audit, or do
+anything that does not need the user's existing logged-in tabs.
 
 Nothing to do by hand: the first `cdt` call starts the bridge, which opens **its own Chrome window
 with a separate profile** (`~/.cache/chrome-devtools-mcp/chrome-profile`), exactly like the normal
 chrome-devtools MCP does. Logins you make in that window are remembered next time.
 
+### Custom endpoint
+
 **Already run a chrome-devtools MCP over HTTP** (your own relay or bridge)? Set `CDT_URL` to it, e.g.
 `"env": {"CDT_URL": "http://127.0.0.1:4322/mcp"}` in `~/.claude/settings.json` (Claude's shell doesn't read `~/.zshrc` exports). The helper then uses that endpoint and never
 starts or stops a bridge itself.
 
-To drive the user's everyday Chrome instead, set `CDT_FLAGS=--autoConnect` before the first call, have
-them enable `chrome://inspect/#remote-debugging`, and click **Allow** when Chrome asks. Stop the bridge
-with `lsof -ti tcp:4330 | xargs kill`. **Never `pkill -f supergateway`**: it matches and kills the shell running it.
+**Stopping the bridge:** `lsof -ti tcp:4330 | xargs kill`. **Never `pkill -f supergateway`**: it matches and kills the shell running it.
 
 ## Helper (paste into each Bash call)
 
