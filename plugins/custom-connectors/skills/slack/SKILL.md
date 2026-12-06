@@ -1,6 +1,6 @@
 ---
 name: slack
-description: ALWAYS use this instead of the Slack MCP whenever Slack is mentioned or any Slack action is involved — send, reply in a thread, DM, edit, delete, upload a file, read a channel or thread, search messages/channels/users, react, read a profile — via the Slack REST API with curl. Triggers on "slack", "dm", "ping", "message X", "post in #channel", "read #channel", "reply on that thread", "send this file", "search slack". Faster and lighter on context than the MCP. Sets itself up on first use by reading your Slack session from Chrome. Also for any question about the Slack API itself (an endpoint, webhooks, a field), even when nothing is run.
+description: ALWAYS use this instead of the Slack MCP whenever Slack is mentioned or any Slack action is involved — send, reply in a thread, DM, edit, delete, upload a file, read a channel or thread, search messages/channels/users, react, read a profile, create/read/share/delete a canvas — via the Slack REST API with curl. Triggers on "slack", "dm", "ping", "message X", "post in #channel", "read #channel", "reply on that thread", "send this file", "search slack", "slack canvas", "make a canvas". Faster and lighter on context than the MCP. Sets itself up on first use by reading your Slack session from Chrome. Also for any question about the Slack API itself (an endpoint, webhooks, a field), even when nothing is run.
 user-invocable: true
 argument-hint: "channel / person, and what to do"
 ---
@@ -142,8 +142,35 @@ if so, ask the user to save it and give the path rather than inventing one. Neve
 user didn't ask to send. After uploading, read back with `conversations.history limit=1` and check
 `.files[0].name`; for text files `files.info file=$FID` returns `.content` to verify.
 
-**Not supported with session tokens** (`not_allowed_token_type`): `chat.scheduleMessage` and
-`users.lookupByEmail`. Say so and suggest scheduling it in the Slack app.
+### Canvases (tested 06/12/2026 on a private test canvas and channel, then deleted)
+
+The public `canvases.*` and `conversations.canvases.create` methods refuse session tokens (`not_allowed_token_type`).
+Use the Slack web client's own methods below instead. A canvas is a file (`filetype: quip`) with an `F…` id.
+In a canvas link (`https://<ws>.slack.com/docs/T…/F…`), the last part is the file id.
+
+| Task | Call |
+|---|---|
+| Create | `slack $WS files.createCanvas "title=$TITLE" "markdown=$MD"` returns `.file_id`. Markdown keeps headings, bold, lists and tables. Only you can see it until you share it |
+| Share to a channel or DM | Post its link: `L=$(slack $WS files.info file=$FID \| jq -r .file.permalink)` then `slack $WS chat.postMessage channel=$CH "text=$TITLE: $L"`. The channel gets edit access |
+| Make it read-only (or editable) there | `slack $WS files.updatePermission file_id=$FID team_id=$TEAM "channel_id_access_level_map=[{\"channel_id\":\"$CH\",\"access_level\":\"read\"}]"` (`read` or `write`; `$TEAM` is `.team_id` from `auth.test`). Only works after the share step; check `.failed_to_update_channel_ids` is empty |
+| Read | `canvasread $WS $FID` (below) prints the text |
+| Info, shares, access | `slack $WS files.info file=$FID` (`.file.title`, `.file.shares`, `.file.access`) |
+| Find canvases | `slack $WS files.list types=canvas count=20` (add `user=$U` for one person's canvases; a new canvas can take a few minutes to appear) |
+| Delete | `slack $WS files.delete file=$FID` (own canvases only; confirm first) |
+
+```bash
+canvasread() { local ws=$1 fid=$2 T=$(security find-generic-password -s slack-$1-xoxc -w) C=$(security find-generic-password -s slack-$1-d -w)
+  local u=$(slack $ws files.info file=$fid | jq -r .file.url_private_download); [ "$u" = null ] && { echo "no access or not a canvas"; return 1; }
+  curl -s -L -H "Authorization: Bearer $T" -H "Cookie: d=$C" "$u" | python3 -c 'import html,re,sys; h=sys.stdin.read(); h=re.sub(r"(</p>)?\s*</t[dh]>"," | ",h); h=re.sub(r"</(p|h[1-6]|li|tr)>|<br/?>","\n",h); t=html.unescape(re.sub(r"<[^>]+>","",h)); print(re.sub(r"\n\s*\n+","\n",t).strip())'; }
+# usage: canvasread $WS F0123ABCD   (the download needs both the token and the cookie; the token alone gets 403)
+```
+
+**Can't do with a session token:** edit an existing canvas (Slack's editor saves over a live socket, not a REST call),
+and create a channel's own canvas tab. Say so. To change a canvas, either the user edits it in Slack, or, with
+their OK, read it, create a new canvas with the changed markdown and share that (the link changes and comments are lost).
+
+**Not supported with session tokens** (`not_allowed_token_type`): `chat.scheduleMessage`, `users.lookupByEmail`
+and the public `canvases.*` methods (use the canvas table above). Say so and suggest scheduling it in the Slack app.
 
 **Not in the table?** Only then (anything listed above: use it as written, no lookup):
 1. Find the method: `curl -s https://api.slack.com/methods/<method>` (e.g. `bookmarks.list`) and read its
@@ -160,4 +187,4 @@ ask before running it. If a looked-up call fails, re-read its doc page; don't tr
 - **One link per message.** Several URLs in one message can get mangled; send separate messages.
 - If the user hasn't seen the exact wording, draft first. After sending, read it back and give the permalink.
 
-**How to apply:** use this skill for every Slack request, even when a Slack MCP is connected. Don't call `slack_*` MCP tools. Exception: scheduling, which session tokens can't do.
+**How to apply:** use this skill for every Slack request, even when a Slack MCP is connected. Don't call `slack_*` MCP tools. Exception: scheduling, which session tokens can't do. Canvases use the canvas table, never the MCP canvas tools.

@@ -53,7 +53,7 @@ You don't need this if you've disabled the MCPs with `/mcp`.
 
 | Connector | What Claude can do |
 |---|---|
-| **slack** | Send, reply in threads, DM, edit, delete, upload files, read channels and threads, search messages, find channels and people, react, read profiles |
+| **slack** | Send, reply in threads, DM, edit, delete, upload files, read channels and threads, search messages, find channels and people, react, read profiles, create, read, share and delete canvases |
 | **fathom** | List your meetings, find one by title, person, company or date, get the summary, transcript and action items, search what was said across calls |
 | **clickup** | Create, update, search and delete tasks, comments, tags, checklists, attachments, custom fields, subtasks and time entries |
 | **vercel** | Deploy, redeploy, check status, read build and live runtime logs, manage env vars, promote or roll back, list domains. No Vercel CLI needed |
@@ -183,6 +183,7 @@ the other, not both, or every skill shows up twice.
 - **Mac only.** Logins live in the macOS Keychain. Slack setup reads Google Chrome and the Slack desktop app
   (not Safari, Arc or Brave).
 - **Slack can't schedule messages** with a browser session token. Schedule from the Slack app.
+- **Slack canvases can be created, read, shared and deleted, not edited** with a browser session token. Edit them in the Slack app.
 - **Vercel runtime logs are live only.** Old logs are in the Vercel dashboard.
 - **Figma is read-only.** No editing or design-to-code.
 - **AWS writes to production always ask twice** before running.
