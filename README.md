@@ -32,12 +32,12 @@ Updates don't arrive on their own. To get the latest version, run inside Claude 
 /reload-plugins
 ```
 
-Or from your terminal (outside Claude Code), then restart Claude Code:
+Or from your terminal (outside Claude Code), then restart Claude Code. One command updates every connector;
+it fetches the latest catalog from GitHub by itself:
 
 ```bash
-claude plugin marketplace update custom-connectors
 claude plugin update custom-connectors@custom-connectors
-claude plugin update google-workspace@custom-connectors   # only if you installed it
+claude plugin update google-workspace@custom-connectors   # only if you installed it (separate plugin)
 ```
 
 `/plugin` shows the installed version.
