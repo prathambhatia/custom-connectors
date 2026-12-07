@@ -32,6 +32,14 @@ Updates don't arrive on their own. To get the latest version, run inside Claude 
 /reload-plugins
 ```
 
+Or from your terminal (outside Claude Code), then restart Claude Code:
+
+```bash
+claude plugin marketplace update custom-connectors
+claude plugin update custom-connectors@custom-connectors
+claude plugin update google-workspace@custom-connectors   # only if you installed it
+```
+
 `/plugin` shows the installed version.
 
 Skills show as `custom-connectors:slack`, `:fathom`, `:clickup`, `:vercel`, `:aws`, `:figma` and `:chrome-devtools`
